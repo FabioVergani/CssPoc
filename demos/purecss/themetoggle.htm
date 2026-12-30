@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en" data-scheme="dark">
+<head>
+	<meta charset="utf-8" />
+	<meta name="viewport" content="width=device-width, initial-scale=1" />
+	<title>POC: theme-toggler</title>
+	<style>
+        @font-face {
+            font-family: 'icons';
+            font-style: normal;
+            font-weight: 400;
+            src: url(data:font/woff2;charset=utf-8;base64,d09GMgABAAAAAAKwAAoAAAAABogAAAJoAAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAABmAAgkrKgwwBNgIkAwbLBgQgBYNuBycb0AURVZPLAD8TbEfIrPQlRtBBbF/uBM3Z4J9v7fW+mc3+/MwEebMNMKkyCAVoKwyrqp6oqh4PtKonvsIQS8BNAJzNmbxSJ0yJFeImVAGoSNMHTqc7Twd0X+KhDbNzLn28j1bG4bSH+dcI00wC92wbVoJeIEKlfTLYbghsohvk0FQ5ebIyroCK4O3WduxYI3lX9a4uiLY2CFo5AgjAJjYBIroAC1igDgGwjEVAHQHtQEiAMLcVt7aY/+fVrHmLAAAUQlGxyYR5+wQ8tMStI8Njo2OmJcyEennBQP/27XoUra5uunBwdTVKV7Zv7x8AyNJeCHv7QjKU0kgXY6ywh1OcBlqHRwcrysKW2PFPCfZtTZyndUa7vPXCsiFaba2jY95GaSwTthowjFTIYts6Oie6sqKsUKRah5HBhlZdvXjx7tCa1hdXVhbvRMRccWvpicrKmM5Of3V6OR+7Du9dpBedzrkov8uFPSOL0U4XyzmuK78xLfO+Mz9y3ne4WFUvWAO1URlXhjRvltn+9/t+c/miqvddPqK40i7154u7fL6+uSbflUS506VduVwhvzPfAALM/76Vr2+dKJz+notsAvBhpvrIPNJ+/8s7Q4gBQPC/hGyyY0tC9yWyCZu0A3U8R4DhDFkARNkXsh2LgixwEnxBzHJSMBRwR7Ac554QsF15rwhZ10FEX9Zv75r2BJqkebCXpRkrCJTRcSDVMQO/s/4jEquOMbbf6CzxMDuj8S475fz/pnwZ0b5cc1k7werGMaL8Vc31+dlO45IoKXYc28orozJGRmUNVheZ7RrAb2S2gejciJgBLfgNAA==) format('woff2');
+        }
+        @function --by-scheme(--light, --dark) {
+            result: if(style(--scheme: light): var(--light); else: var(--dark));
+        }
+        @function --tone(--lightness <number>, --chroma-scale <number>) returns <color> {
+            result: oklch(from var(--color-seed) var(--lightness) calc(c * var(--chroma-scale)) h);
+        }
+        @function --accent-mix(--amount <percentage>) returns <color> {
+            result: color-mix(in oklab, var(--color-accent) var(--amount), var(--color-surface));
+        }
+        @layer tokens {
+            :root {
+                --scheme-attr: attr(data-scheme type(<custom-ident>), auto);
+                --scheme-initial: if(style(--scheme-attr: light): light; style(--scheme-attr: dark): dark; media(prefers-color-scheme: dark): dark; else: light);
+                --scheme: var(--scheme-initial);
+                &:has(#theme-toggler:checked) {
+                    --scheme: if(style(--scheme-initial: light): dark; else: light);
+                }
+                color-scheme: var(--scheme);
+                --color-seed: oklch(0.55 0.19 265);
+                --tint-chroma: --by-scheme(0.05, 0.16);
+                --color-page: --tone(--by-scheme(0.965, 0.17), var(--tint-chroma));
+                --color-text: --tone(--by-scheme(0.25, 0.94), 0.12);
+                --color-accent: --tone(--by-scheme(0.5, 0.8), --by-scheme(1, 0.6));
+                --color-surface: --tone(--by-scheme(0.995, 0.25), var(--tint-chroma));
+                --color-surface-hover: --accent-mix(7%);
+                --color-border: --accent-mix(--by-scheme(20%, 24%));
+                --color-border-hover: --accent-mix(--by-scheme(50%, 55%));
+                --shadow-pressed: 0 0 0 0 transparent, inset -1px -1px 5px 1px oklch(from var(--color-surface) calc(l + --by-scheme(-0.11, 0.1)) calc(c * 2) h);
+            }
+        }
+        @layer components {
+            .button {
+                appearance: none;
+                cursor: pointer;
+                user-select: none;
+                touch-action: manipulation;
+                -webkit-tap-highlight-color: transparent;
+                border: 1px solid var(--color-border);
+                border-radius: 0.64rem;
+                background: var(--color-surface);
+                color: var(--color-text);
+                @media (hover: hover) {
+                    &:hover {
+                        border-color: var(--color-border-hover);
+                        background: var(--color-surface-hover);
+                        translate: 0 -1px;
+                    }
+                }
+                &:active {
+                    background: --accent-mix(10%);
+                    box-shadow: var(--shadow-pressed);
+                    transition-duration: 0.1s;
+                    translate: 0 1px;
+                    scale: 0.97;
+                }
+                &:focus-visible {
+                    outline: 2px solid var(--color-accent);
+                    outline-offset: 3px;
+                }
+            }
+            #theme-toggler {
+                display: grid;
+                place-items: center;
+                inline-size: 3rem;
+                block-size: 3rem;
+                margin: 0;
+                padding: 0;
+                &::before,
+                &::after {
+                    grid-area: 1 / 1;
+                    font: 1.5rem / 1 icons;
+                    color: var(--color-accent);
+                    transition: opacity 0.24s, color 0.14s;
+                }
+                &::before {
+                    content: '\E518' / '';
+                    opacity: --by-scheme(1, 0);
+                }
+                &::after {
+                    content: '\E51C' / '';
+                    opacity: --by-scheme(0, 1);
+                }
+
+            }
+        }
+        @layer page {
+            body {
+                display: grid;
+                place-items: center;
+                min-block-size: 100dvh;
+                margin: 0;
+                background: var(--color-page);
+                color: var(--color-text);
+                transition: background-color 0.3s, border-color 0.3s, color 0.3s;
+            }
+        }
+	</style>
+</head>
+<body>
+<input
+	type="checkbox"
+	class="button"
+	id="theme-toggler"
+	aria-label="toggle theme"
+/>
+</body>
+</html>
